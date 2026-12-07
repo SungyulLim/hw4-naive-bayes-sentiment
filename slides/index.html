@@ -219,6 +219,13 @@
   .grow { flex: 1; }
   .R .panel { padding: 20px 24px; }
   .big-eq { font-size: 38px; }
+  /* ===== 분류 모션(웹 페이지) 슬라이드 ===== */
+  .motion-slide { padding: 0; }
+  .motion-slide iframe { position: absolute; inset: 0; width: 1280px; height: 720px; border: 0; }
+  .motion-slide .poster { position: absolute; inset: 0; width: 1280px; height: 720px; display: none; }
+  @media print { .motion-slide iframe { display: none; } .motion-slide .poster { display: block; } }
+  .motion-slide .pg { position: absolute; right: 44px; bottom: 10px; width: 220px; text-align: right; padding: 4px 0; background: var(--paper);
+    font-family: var(--head); font-size: 10px; font-weight: 700; letter-spacing: .08em; }
 </style>
 </head>
 <body>
@@ -268,6 +275,7 @@
       <div class="rule"></div>
       <table style="font-size:13.5px;">
         <tr><td class="num" style="width:36px;">01</td><td>문제 정의 · 데이터</td></tr>
+        <tr><td class="num">▶</td><td>분류 모션 미리보기</td></tr>
         <tr><td class="num">02</td><td>조건부확률</td></tr>
         <tr><td class="num">03</td><td>베이즈 정리</td></tr>
         <tr><td class="num">04</td><td>문서 빈도 (DF)</td></tr>
@@ -354,6 +362,13 @@
   <div class="foot"><span>Problem Definition</span><span>04</span></div>
 </section>
 
+<!-- ============================== MOTION (WEB) ============================== -->
+<section class="slide motion-slide">
+  <iframe src="../index.html" title="Naive Bayes classification motion" scrolling="no"></iframe>
+  <img class="poster" src="motion_poster.png" alt="">
+  <div class="pg">05</div>
+</section>
+
 <!-- ============================== 05 CONDITIONAL PROBABILITY ============================== -->
 <section class="slide">
   <div class="meta"><div>02 — Conditional Probability<small>조건부확률</small></div><div class="c">SUNGYUL LIM<small>Concepts</small></div><div class="r">Discrete Math<small>ITP20002</small></div></div>
@@ -384,7 +399,7 @@
       </div>
     </div>
   </div>
-  <div class="foot"><span>Conditional Probability</span><span>05</span></div>
+  <div class="foot"><span>Conditional Probability</span><span>06</span></div>
 </section>
 
 <!-- ============================== 06 BAYES THEOREM ============================== -->
@@ -414,7 +429,7 @@
       </div>
     </div>
   </div>
-  <div class="foot"><span>Bayes' Theorem</span><span>06</span></div>
+  <div class="foot"><span>Bayes' Theorem</span><span>07</span></div>
 </section>
 
 <!-- ============================== 07 DOCUMENT FREQUENCY ============================== -->
@@ -449,7 +464,7 @@
       <div class="box"><span class="kicker">thanks · −</span><div class="math" style="font-size:20px; margin-top:4px;">248 / 7256 = <b class="n">0.0342</b></div></div>
     </div>
   </div>
-  <div class="foot"><span>Document Frequency</span><span>07</span></div>
+  <div class="foot"><span>Document Frequency</span><span>08</span></div>
 </section>
 
 <!-- ============================== 08 FEATURE SELECTION ============================== -->
@@ -483,7 +498,7 @@
       <div style="font-size:15px; line-height:1.6;">공통 기능어 17개 + <b>한쪽에만 있는 6개</b><br><span style="color:#bdbdbd;">thanks · thank · great / not · no · have</span></div>
     </div>
   </div>
-  <div class="foot"><span>Feature Selection</span><span>08</span></div>
+  <div class="foot"><span>Feature Selection</span><span>09</span></div>
 </section>
 
 <!-- ============================== 09 NAIVE ASSUMPTION ============================== -->
@@ -517,7 +532,7 @@
       <div class="num-big" style="font-size:48px;">0.9885</div>
     </div>
   </div>
-  <div class="foot"><span>Naive Independence</span><span>09</span></div>
+  <div class="foot"><span>Naive Independence</span><span>10</span></div>
 </section>
 
 <!-- ============================== 10 DECISION RULE ============================== -->
@@ -547,7 +562,7 @@
       <div><div class="kicker">Label</div><p style="margin-top:6px;">초과 → positive<br>정확히 0.5 이하 → negative</p></div>
     </div>
   </div>
-  <div class="foot"><span>Edge Cases &amp; Decision</span><span>10</span></div>
+  <div class="foot"><span>Edge Cases &amp; Decision</span><span>11</span></div>
 </section>
 
 <!-- ============================== 11 WORKED EXAMPLE ============================== -->
@@ -586,7 +601,7 @@
       </table>
     </div>
   </div>
-  <div class="foot"><span>Worked Example</span><span>11</span></div>
+  <div class="foot"><span>Worked Example</span><span>12</span></div>
 </section>
 
 <!-- ============================== 12 PART 02 DIVIDER ============================== -->
@@ -614,7 +629,7 @@ t05	negative	0.500000
     starter의 파일 입출력은 그대로 두고, TODO 3개(문서 빈도, 특징 선택, 베이즈 점수)와
     이를 위한 해시 테이블·중복 제거 보조 함수를 구현했다.
   </p>
-  <div class="foot"><span>Implementation</span><span>12</span></div>
+  <div class="foot"><span>Implementation</span><span>13</span></div>
 </section>
 
 <!-- ============================== 13 ARCHITECTURE ============================== -->
@@ -649,7 +664,7 @@ t05	negative	0.500000
       <span>train.tsv</span><span class="arrow">→</span><span><b>TODO 1</b> DF</span><span class="arrow">→</span><span><b>TODO 2</b> V</span><span class="arrow">→</span><span><b>TODO 3</b> score</span><span class="arrow">→</span><span>stdout</span>
     </div>
   </div>
-  <div class="foot"><span>Program Architecture</span><span>13</span></div>
+  <div class="foot"><span>Program Architecture</span><span>14</span></div>
 </section>
 
 <!-- ============================== 14 TODO 1 ============================== -->
@@ -688,7 +703,7 @@ count = unique_sorted(indices, count);</span>
       <span>unique</span><span>[0, 1] → great DF+1, flight DF+1</span>
     </div>
   </div>
-  <div class="foot"><span>TODO 1 · Document Frequency</span><span>14</span></div>
+  <div class="foot"><span>TODO 1 · Document Frequency</span><span>15</span></div>
 </section>
 
 <!-- ============================== 15 TODO 2 ============================== -->
@@ -728,7 +743,7 @@ qsort(order, candidates, <span class="k">sizeof</span> *order, compare_rank);
 <span class="h"><span class="k">for</span> (<span class="k">size_t</span> r = 0; r &lt; limit; ++r)        <span class="c">/* limit = min(20, 후보 수) */</span>
     model-&gt;words[order[r]].selected = true;</span></pre>
   </div>
-  <div class="foot"><span>TODO 2 · Feature Selection</span><span>15</span></div>
+  <div class="foot"><span>TODO 2 · Feature Selection</span><span>16</span></div>
 </section>
 
 <!-- ============================== 16 TODO 3 ============================== -->
@@ -771,7 +786,7 @@ count = unique_sorted(indices, count);
 <span class="h">*score = (count == 0 || pos + neg == 0.0) ? 0.5 : pos / (pos + neg);
 *label = *score &gt; 0.5 ? POSITIVE : NEGATIVE;</span></pre>
   </div>
-  <div class="foot"><span>TODO 3 · Bayes Scoring</span><span>16</span></div>
+  <div class="foot"><span>TODO 3 · Bayes Scoring</span><span>17</span></div>
 </section>
 
 <!-- ============================== DEMO (MOTION) ============================== -->
@@ -784,7 +799,7 @@ count = unique_sorted(indices, count);
   <div class="demo-stage demo-live"></div>
   <div class="demo-stage demo-print"></div>
   <div class="demo-hint">Space: 일시정지 · → : 다음 트윗</div>
-  <div class="foot"><span>Classification in Motion</span><span>17</span></div>
+  <div class="foot"><span>Classification in Motion</span><span>18</span></div>
 </section>
 
 <!-- ============================== 18 TECHNIQUES ============================== -->
@@ -819,7 +834,7 @@ count = unique_sorted(indices, count);
       <tr><td>예측 (TODO 3)</td><td>게시물당 O(k log k)</td></tr>
     </table>
   </div>
-  <div class="foot"><span>Key Techniques</span><span>18</span></div>
+  <div class="foot"><span>Key Techniques</span><span>19</span></div>
 </section>
 
 <!-- ============================== 19 RESULTS ============================== -->
@@ -851,7 +866,7 @@ count = unique_sorted(indices, count);
       </table>
     </div>
   </div>
-  <div class="foot"><span>Results</span><span>19</span></div>
+  <div class="foot"><span>Results</span><span>20</span></div>
 </section>
 
 <!-- ============================== 20 THANKS ============================== -->
@@ -879,7 +894,7 @@ cc -std=c11 -O2 starter/filter.c -o filter_c -lm
     | diff - example/expected_predictions.tsv \
     &amp;&amp; echo MATCH</pre>
   </div>
-  <div class="foot"><span>Q &amp; A</span><span>20</span></div>
+  <div class="foot"><span>Q &amp; A</span><span>21</span></div>
 </section>
 
 <script>
