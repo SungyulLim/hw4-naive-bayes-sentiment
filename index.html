@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naive Bayes · Tweet Classification Motion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  /* 발표 슬라이드와 같은 흑백 스타일. 1280×720 무대를 화면 크기에 맞춰 확대/축소한다. */
+  :root {
+    --paper: #f2f1ed; --ink: #111; --mute: #707070; --panel: #dddbd5; --panel-2: #c9c7c0; --lean-neg: #8b8b8b;
+    --head: "Archivo", "Helvetica Neue", "Arial Black", sans-serif;
+    --body: "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
+    --mono: "JetBrains Mono", "Menlo", "Consolas", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--paper); overflow: hidden; }
+  #wrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #stage { width: 1280px; height: 720px; position: relative; flex: none; background: var(--paper);
+           color: var(--ink); font-family: var(--body); transform-origin: center center; overflow: hidden; }
+
+  .meta { position: absolute; left: 44px; right: 44px; top: 26px; display: grid; grid-template-columns: 1fr auto 1fr;
+          font-family: var(--head); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+          line-height: 1.25; padding-bottom: 8px; border-bottom: 1px solid var(--ink); }
+  .meta .c { text-align: center; font-size: 12px; font-weight: 900; }
+  .meta .r { text-align: right; }
+  .meta small { display: block; font-weight: 500; opacity: .6; }
+  .foot { position: absolute; left: 44px; right: 44px; bottom: 16px; display: flex; justify-content: space-between;
+          font-family: var(--head); font-size: 10px; font-weight: 700; letter-spacing: .08em; }
+
+  /* ---- 왼쪽: 설명 텍스트 ---- */
+  .L { position: absolute; left: 44px; top: 92px; bottom: 48px; width: 420px; display: flex; flex-direction: column; }
+  .kicker { font-family: var(--head); font-weight: 800; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+  h1 { font-family: var(--head); font-weight: 900; text-transform: uppercase; font-size: 66px; line-height: .88;
+       letter-spacing: -.02em; margin: 10px 0 0; }
+  .sub { font-weight: 900; font-size: 21px; margin-top: 12px; }
+  .pts { list-style: none; padding: 0; margin: 26px 0 0; }
+  .pts li { font-size: 17px; line-height: 1.5; padding: 12px 0 12px 34px; border-top: 1px solid rgba(0,0,0,.2); position: relative; }
+  .pts li:last-child { border-bottom: 1px solid rgba(0,0,0,.2); }
+  .pts li .n { position: absolute; left: 0; top: 12px; font-family: var(--head); font-weight: 900; }
+  .legend { margin-top: auto; font-size: 13px; color: var(--mute); display: grid; gap: 8px; }
+  .legend span.sw { display: inline-block; font-family: var(--mono); font-size: 12px; padding: 2px 8px; margin-right: 8px; border: 1.5px solid var(--ink); }
+
+  /* ---- 오른쪽: 분류 모션 ---- */
+  .queue { position: absolute; left: 510px; right: 44px; top: 92px; height: 22px; display: flex; align-items: center; gap: 6px; }
+  .queue .lbl { font-family: var(--head); font-weight: 800; font-size: 11px; letter-spacing: .12em; margin-right: 6px; }
+  .queue .q { width: 26px; height: 8px; background: var(--panel-2); transition: background .3s; }
+  .queue .q.done { background: var(--ink); }
+
+  .card { position: absolute; left: 510px; top: 128px; width: 726px; height: 236px; background: #fff; border: 2px solid var(--ink);
+          padding: 20px 24px; opacity: 0; transform: translateY(-24px);
+          transition: opacity .45s ease, transform .45s ease; }
+  .card.in { opacity: 1; transform: none; }
+  .card.go { transition: transform .75s cubic-bezier(.6,.05,.3,1), opacity .75s ease; }
+  .card .top { display: flex; justify-content: space-between; align-items: baseline; }
+  .card .id { font-family: var(--mono); font-size: 13px; color: var(--mute); }
+  .tokens { margin-top: 14px; min-height: 84px; }
+  .tok { display: inline-block; font-family: var(--mono); font-size: 17px; padding: 4px 10px; margin: 0 6px 8px 0;
+         border: 1.5px solid transparent; transition: all .3s ease; }
+  .tok.pos { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .tok.neg { background: var(--lean-neg); color: #fff; border-color: var(--lean-neg); }
+  .tok.none { color: #b0b0b0; }
+  .tok.dup { color: #b0b0b0; text-decoration: line-through; }
+  .meter { display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: center; margin-top: 6px; }
+  .track { position: relative; height: 14px; border: 1.5px solid var(--ink); }
+  .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--ink); transition: width .7s cubic-bezier(.4,0,.2,1); }
+  .th { position: absolute; left: 50%; top: -6px; bottom: -6px; border-left: 2px dashed #ff5a36; }
+  .score { font-family: var(--head); font-weight: 900; font-size: 40px; letter-spacing: -.02em; min-width: 200px; text-align: right; }
+  .verdict { font-family: var(--head); font-weight: 900; font-size: 13px; letter-spacing: .12em; padding: 4px 10px;
+             border: 1.5px solid var(--ink); opacity: 0; transition: opacity .3s; }
+  .verdict.show { opacity: 1; }
+  .verdict.pos { background: var(--ink); color: #fff; }
+
+  .bin { position: absolute; top: 392px; width: 355px; bottom: 48px; padding: 18px 20px; transition: transform .2s ease; }
+  .bin.pos { left: 510px; background: var(--ink); color: var(--paper); }
+  .bin.neg { left: 881px; background: var(--panel); }
+  .bin.bump { transform: scale(1.03); }
+  .bin .hd { display: flex; justify-content: space-between; align-items: baseline; }
+  .bin h2 { font-family: var(--head); font-weight: 900; font-size: 34px; text-transform: uppercase; margin: 0; letter-spacing: -.01em; }
+  .bin .cnt { font-family: var(--head); font-weight: 900; font-size: 46px; }
+  .bin .list { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .bin .item { font-family: var(--mono); font-size: 12px; border: 1px solid currentColor; padding: 4px 8px;
+               display: flex; justify-content: space-between; animation: pop .35s ease; }
+  @keyframes pop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  .hint { position: absolute; right: 90px; bottom: 16px; font-family: var(--head); font-size: 10px; font-weight: 700; color: var(--mute); letter-spacing: .06em; }
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <div class="meta">
+    <div>Concept<small>분류란?</small></div>
+    <div class="c">NAIVE BAYES<small>HW4 · ITP20002</small></div>
+    <div class="r">Airline Tweets<small>positive / negative</small></div>
+  </div>
+
+  <div class="L">
+    <div class="kicker">Classification</div>
+    <h1>Classify</h1>
+    <div class="sub">트윗을 긍정과 부정으로 나누기</div>
+    <ul class="pts">
+      <li><span class="n">1</span>단어마다 긍정·부정 <b>단서</b>가 있다</li>
+      <li><span class="n">2</span>단서를 확률로 합쳐 <b>점수</b>를 낸다</li>
+      <li><span class="n">3</span>점수가 <b>0.5보다 크면</b> positive</li>
+    </ul>
+    <div class="legend">
+      <div><span class="sw" style="background:var(--ink);color:#fff;">thanks</span>긍정 쪽 단서 · P(w|+) &gt; P(w|−)</div>
+      <div><span class="sw" style="background:var(--lean-neg);border-color:var(--lean-neg);color:#fff;">not</span>부정 쪽 단서 · P(w|−) &gt; P(w|+)</div>
+      <div><span class="sw" style="border-color:transparent;color:#b0b0b0;">cancelled</span>특징 단어 23개 밖 → 무시</div>
+      <div><span class="sw" style="border-color:transparent;color:#b0b0b0;text-decoration:line-through;">flight</span>같은 단어 반복 → 한 번만</div>
+    </div>
+  </div>
+
+  <div class="queue"><span class="lbl">INPUT</span></div>
+  <div class="card" id="card">
+    <div class="top"><span class="id" id="cid"></span><span class="verdict" id="verdict"></span></div>
+    <div class="tokens" id="tokens"></div>
+    <div class="meter">
+      <div><div class="track"><div class="fill" id="fill"></div><div class="th"></div></div>
+        <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--mute);margin-top:4px;"><span>0</span><span>0.5</span><span>1</span></div></div>
+      <div class="score" id="score">0.000000</div>
+    </div>
+  </div>
+
+  <div class="bin pos" id="binPos"><div class="hd"><h2>Positive</h2><span class="cnt">0</span></div><div class="list"></div></div>
+  <div class="bin neg" id="binNeg"><div class="hd"><h2>Negative</h2><span class="cnt">0</span></div><div class="list"></div></div>
+
+  <div class="hint">SPACE 일시정지</div>
+  <div class="foot"><span>Naive Bayes Sentiment</span><span>Motion</span></div>
+</div></div>
+
+<script>
+/* 실제 data/train.tsv 통계: N_c와 특징 어휘 23개의 [DF+, DF−]. 점수는 C 프로그램(filter.c)과 같은 식으로 계산한다. */
+const N = { pos: 1753, neg: 7256 };
+const DF = {"a":[370,2116],"and":[324,1980],"flight":[278,1975],"for":[488,1927],"great":[165,57],
+  "have":[112,905],"i":[424,2217],"in":[238,1304],"is":[162,1492],"it":[178,905],"me":[189,954],
+  "my":[252,1621],"no":[51,929],"not":[62,981],"of":[183,1124],"on":[265,1952],"thank":[297,68],
+  "thanks":[431,248],"the":[625,2503],"to":[591,3455],"was":[178,853],"you":[537,1656],"your":[187,966]};
+const TWEETS = [
+  ["tw09555", "thank you for help and quick response"],
+  ["tw00021", "my flight cancelled flightled new flight hopefully will not"],
+  ["tw05257", "i made it thanks for the help"],
+  ["tw00436", "your customer service is atrocious"],
+  ["tw08952", "thanks for the opportunity"],
+  ["tw11092", "have been doing that for hours already"],
+  ["tw03666", "thanks i finally got through this afternoon"],
+  ["tw09477", "min hold has now progressed to over an hour"],
+  ["tw05616", "thank you will do"],
+  ["tw06681", "it was almost hours late flight due to mechanical"]
+];
+
+function classify(text) {
+  const tokens = text.split(/\s+/).filter(Boolean), seen = new Set();
+  let lp = 1, ln = 1, ev = 0;
+  for (const w of tokens) {
+    if (!(w in DF) || seen.has(w)) continue;           // 어휘 밖·중복 단어는 건너뜀
+    seen.add(w); ev++;
+    lp *= DF[w][0] / N.pos; ln *= DF[w][1] / N.neg;    // P(w|c) = DF_c(w) / N_c
+  }
+  const score = (ev === 0 || lp + ln === 0) ? 0.5 : lp / (lp + ln);
+  return { tokens, score, label: score > 0.5 ? "positive" : "negative" };
+}
+function lean(w) {
+  if (!(w in DF)) return "none";
+  return DF[w][0] / N.pos > DF[w][1] / N.neg ? "pos" : "neg";
+}
+
+/* 무대를 화면에 맞춰 확대/축소 */
+const stage = document.getElementById("stage");
+function fit() { const s = Math.min(innerWidth / 1280, innerHeight / 720); stage.style.transform = `scale(${s})`; }
+addEventListener("resize", fit); fit();
+
+let paused = false;
+addEventListener("keydown", e => { if (e.code === "Space") { paused = !paused; e.preventDefault(); } });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function wait(ms) { let t = 0; while (t < ms || paused) { await sleep(40); if (!paused) t += 40; } }
+
+const $ = id => document.getElementById(id);
+const queue = document.querySelector(".queue");
+TWEETS.forEach(() => { const q = document.createElement("span"); q.className = "q"; queue.appendChild(q); });
+
+function resetBins() {
+  for (const b of [$("binPos"), $("binNeg")]) { b.querySelector(".cnt").textContent = "0"; b.querySelector(".list").innerHTML = ""; }
+  queue.querySelectorAll(".q").forEach(q => q.classList.remove("done"));
+}
+
+async function run(i, id, text) {
+  const r = classify(text), card = $("card");
+  // 카드 초기화 후 등장
+  card.className = "card"; card.style.transform = ""; card.style.opacity = "";
+  $("cid").textContent = id; $("verdict").className = "verdict"; $("verdict").textContent = "";
+  $("fill").style.transition = "none"; $("fill").style.width = "0"; $("score").textContent = "0.000000";
+  const box = $("tokens"); box.innerHTML = "";
+  const chips = r.tokens.map(w => { const s = document.createElement("span"); s.className = "tok"; s.textContent = w; box.appendChild(s); return s; });
+  await sleep(30); card.classList.add("in");
+  await wait(600);
+  // 단어별 단서 표시
+  const seen = new Set();
+  for (const c of chips) {
+    const w = c.textContent;
+    c.classList.add(seen.has(w) && w in DF ? "dup" : lean(w)); seen.add(w);
+    await wait(110);
+  }
+  await wait(350);
+  // 점수 게이지
+  $("fill").style.transition = ""; await sleep(20); $("fill").style.width = (r.score * 100) + "%";
+  const t0 = performance.now();
+  await new Promise(done => (function f(now) {
+    const p = Math.min(1, (now - t0) / 700), e = 1 - Math.pow(1 - p, 3);
+    $("score").textContent = (r.score * e).toFixed(6); p < 1 ? requestAnimationFrame(f) : done(); })(t0));
+  $("score").textContent = r.score.toFixed(6);
+  const v = $("verdict"); v.textContent = r.label.toUpperCase(); v.className = "verdict show" + (r.label === "positive" ? " pos" : "");
+  await wait(700);
+  // 해당 상자로 이동
+  const bin = r.label === "positive" ? $("binPos") : $("binNeg");
+  const dx = (bin.offsetLeft + bin.offsetWidth / 2) - (card.offsetLeft + card.offsetWidth / 2);
+  const dy = (bin.offsetTop + 110) - (card.offsetTop + card.offsetHeight / 2);
+  card.classList.add("go");
+  card.style.transform = `translate(${dx}px, ${dy}px) scale(.25)`; card.style.opacity = "0";
+  await sleep(760);
+  const it = document.createElement("div"); it.className = "item";
+  it.innerHTML = `<span>${id}</span><span>${r.score.toFixed(6)}</span>`;
+  const list = bin.querySelector(".list"); list.prepend(it);
+  while (list.children.length > 5) list.lastChild.remove();
+  bin.querySelector(".cnt").textContent = +bin.querySelector(".cnt").textContent + 1;
+  bin.classList.add("bump"); setTimeout(() => bin.classList.remove("bump"), 220);
+  queue.querySelectorAll(".q")[i].classList.add("done");
+  await wait(300);
+}
+
+(async () => {
+  for (;;) {
+    resetBins();
+    for (let i = 0; i < TWEETS.length; i++) await run(i, ...TWEETS[i]);
+    await wait(2500);
+  }
+})();
+</script>
+</body>
+</html>

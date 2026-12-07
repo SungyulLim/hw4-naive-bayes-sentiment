@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>HW4 Naive Bayes Sentiment — Presentation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  /* ===== 기본 설정: 16:9 슬라이드 = PDF 한 페이지 ===== */
+  :root {
+    --paper: #f2f1ed;
+    --ink: #111111;
+    --mute: #707070;
+    --panel: #dddbd5;
+    --panel-2: #c9c7c0;
+    --dark: #0e0e0e;
+    --head: "Archivo", "Helvetica Neue", "Arial Black", sans-serif;
+    --body: "Noto Sans KR", "Apple SD Gothic Neo", "Pretendard", sans-serif;
+    --mono: "JetBrains Mono", "Menlo", "Consolas", monospace;
+  }
+  @page { size: 1280px 720px; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: #8a8a8a; font-family: var(--body); color: var(--ink);
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slide {
+    width: 1280px; height: 720px; position: relative; overflow: hidden;
+    background: var(--paper); margin: 24px auto; padding: 26px 44px 40px;
+    break-after: page; page-break-after: always;
+  }
+  @media print {
+    body { background: none; }
+    .slide { margin: 0; }
+  }
+  .dark { background: var(--dark); color: var(--paper); }
+
+  /* ===== 상단 메타 바 (레퍼런스의 3단 헤더) ===== */
+  .meta {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: start;
+    font-family: var(--head); font-size: 10px; font-weight: 700;
+    letter-spacing: .08em; text-transform: uppercase; line-height: 1.25;
+    padding-bottom: 8px; border-bottom: 1px solid currentColor;
+  }
+  .meta .c { text-align: center; font-size: 12px; font-weight: 900; }
+  .meta .r { text-align: right; }
+  .meta small { display: block; font-weight: 500; opacity: .6; }
+  .foot {
+    position: absolute; left: 44px; right: 44px; bottom: 16px;
+    display: flex; justify-content: space-between;
+    font-family: var(--head); font-size: 10px; font-weight: 700; letter-spacing: .08em;
+  }
+
+  /* ===== 타이포그래피 ===== */
+  .xl, .lg, .md {
+    font-family: var(--head); font-weight: 900; text-transform: uppercase;
+    letter-spacing: -.02em; margin: 0;
+  }
+  .xl { font-size: 128px; line-height: .84; }
+  .lg { font-size: 84px; line-height: .88; }
+  .md { font-size: 44px; line-height: .95; }
+  .kicker {
+    font-family: var(--head); font-weight: 800; font-size: 12px;
+    letter-spacing: .12em; text-transform: uppercase;
+  }
+  .ko-title { font-weight: 900; font-size: 22px; letter-spacing: -.01em; margin: 6px 0 0; }
+  p, li { font-size: 14.5px; line-height: 1.62; margin: 0; }
+  .small { font-size: 12.5px; line-height: 1.55; }
+  .mute { color: var(--mute); }
+  .dark .mute { color: #9a9a9a; }
+  b, strong { font-weight: 900; }
+  ul { margin: 0; padding-left: 18px; }
+  .tag {
+    display: inline-block; font-family: var(--head); font-weight: 800; font-size: 10px;
+    letter-spacing: .1em; text-transform: uppercase; border: 1px solid currentColor;
+    padding: 2px 7px;
+  }
+  .rule { border-top: 1px solid currentColor; margin: 12px 0; }
+
+  /* ===== 패널 (레퍼런스의 회색 이미지 블록 대체) ===== */
+  .panel { background: var(--panel); padding: 22px; position: relative; }
+  .panel.ink { background: var(--ink); color: var(--paper); }
+  .panel.mid { background: var(--panel-2); }
+  .dark .panel { background: #1f1f1f; color: var(--paper); }
+  .dark .panel.light { background: var(--paper); color: var(--ink); }
+
+  /* ===== 수식 ===== */
+  .math { font-family: "Times New Roman", "Noto Serif KR", serif; font-style: italic; }
+  .math .n { font-style: normal; }
+  .frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 4px; }
+  .frac > span { padding: 2px 8px; white-space: nowrap; }
+  .frac > span:first-child { border-bottom: 2px solid currentColor; }
+  .eq { font-size: 30px; line-height: 1.4; }
+  .eq-big { font-size: 40px; }
+
+  /* ===== 표 ===== */
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th { font-family: var(--head); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase;
+       text-align: left; border-bottom: 2px solid currentColor; padding: 6px 8px; }
+  td { border-bottom: 1px solid rgba(0,0,0,.18); padding: 6px 8px; vertical-align: top; }
+  .dark td { border-bottom-color: rgba(255,255,255,.18); }
+  td.num, th.num { text-align: right; font-family: var(--mono); font-size: 12.5px; }
+  tr.hl td { background: rgba(0,0,0,.08); font-weight: 700; }
+
+  /* ===== 코드 ===== */
+  pre {
+    margin: 0; font-family: var(--mono); font-size: 12.2px; line-height: 1.55;
+    background: var(--ink); color: #ecebe6; padding: 18px 20px; white-space: pre; overflow: hidden;
+    font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0;
+  }
+  pre .c { color: #8d8d8d; }       /* 주석 */
+  pre .k { color: #ffffff; font-weight: 600; } /* 키워드 */
+  pre .h { background: #3a3a3a; }  /* 강조 */
+  code { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; font-family: var(--mono); font-size: .92em; background: rgba(0,0,0,.08); padding: 1px 5px; }
+  .dark code { background: rgba(255,255,255,.12); }
+
+  /* ===== 레이아웃 유틸 ===== */
+  .abs { position: absolute; }
+  .grid { display: grid; gap: 18px; }
+  .flex { display: flex; gap: 18px; }
+  .num-big { font-family: var(--head); font-weight: 900; font-size: 64px; line-height: .9; letter-spacing: -.02em; }
+  .step { display: grid; grid-template-columns: 34px 1fr; gap: 10px; margin-bottom: 12px; }
+  .step .no { font-family: var(--head); font-weight: 900; font-size: 20px; line-height: 1.2; }
+  .chip { display: inline-block; font-family: var(--mono); font-size: 12px; padding: 3px 8px;
+          border: 1px solid currentColor; margin: 0 4px 6px 0; }
+  .chip.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .bar { height: 14px; background: var(--ink); }
+  .arrow { font-family: var(--head); font-weight: 900; font-size: 22px; text-align: center; }
+  .box { border: 1.5px solid currentColor; padding: 10px 12px; font-size: 13px; }
+  .box .t { font-family: var(--mono); font-weight: 600; font-size: 12.5px; display: block; }
+  /* ===== 분류 모션 데모 슬라이드 ===== */
+  .demo-stage { position: absolute; left: 44px; right: 44px; top: 86px; bottom: 40px; }
+  .demo-print { display: none; }
+  @media print {
+    .demo-live, .demo-hint, .demo-fly { display: none !important; }
+    .demo-print { display: block; }
+    .dm-card { animation: none !important; }
+  }
+  .demo-hint { position: absolute; right: 44px; bottom: 16px; margin-right: 40px;
+               font-family: var(--head); font-size: 10px; font-weight: 700; letter-spacing: .06em; color: var(--mute); }
+  .dm-title { position: absolute; left: 0; top: 0; }
+  .dm-title .md { font-size: 52px; }
+  .dm-sub { font-size: 12px; color: var(--mute); margin-top: 6px; }
+  .dm-input { position: absolute; left: 0; top: 104px; width: 470px; height: 196px; }
+  .dm-input .panel { height: 100%; }
+  .dm-id { font-family: var(--mono); font-size: 12px; }
+  .dm-truth { float: right; }
+  .dm-tokens { margin-top: 14px; min-height: 90px; }
+  .dm-tok { display: inline-block; font-family: var(--mono); font-size: 14px; padding: 4px 9px;
+            border: 1.5px solid var(--ink); margin: 0 5px 8px 0; background: var(--paper);
+            opacity: 0; transform: translateY(8px); transition: all .35s ease; position: relative; }
+  .dm-tok.show { opacity: 1; transform: none; }
+  .dm-tok.on { background: var(--ink); color: var(--paper); }
+  .dm-tok.off { opacity: .28; border-style: dashed; }
+  .dm-tok.dup { opacity: .45; text-decoration: line-through; background: var(--panel-2); color: var(--ink); }
+  .dm-tok.dup::after { content: "중복"; position: absolute; top: -9px; right: -6px; font-family: var(--body);
+            font-size: 9px; background: var(--paper); border: 1px solid var(--ink); padding: 0 3px; text-decoration: none; }
+  .dm-legend { position: absolute; bottom: 14px; left: 22px; right: 22px; font-size: 11px; color: var(--mute); }
+  .dm-legend i { display: inline-block; width: 10px; height: 10px; border: 1.5px solid var(--ink); vertical-align: -1px; margin: 0 4px 0 10px; }
+  .dm-legend i.b { background: var(--ink); }
+  .dm-legend i.d { border-style: dashed; opacity: .5; }
+
+  .dm-steps { position: absolute; left: 0; top: 318px; width: 470px; }
+  .dm-step { display: grid; grid-template-columns: 30px 1fr; align-items: center; padding: 6px 0;
+             border-bottom: 1px solid rgba(0,0,0,.15); font-size: 13px; color: #aaa; transition: color .3s; }
+  .dm-step b { font-family: var(--head); font-weight: 900; font-size: 15px; }
+  .dm-step.done { color: var(--ink); }
+  .dm-step.active { color: var(--ink); font-weight: 700; }
+  .dm-step.active b::before { content: "▶ "; font-size: 10px; vertical-align: 2px; }
+
+  .dm-table { position: absolute; left: 500px; top: 0; width: 360px; height: 380px; }
+  .dm-table table td, .dm-table table th { padding: 5px 8px; }
+  .dm-row { opacity: 0; transform: translateX(-12px); transition: all .35s ease; }
+  .dm-row.show { opacity: 1; transform: none; }
+  .dm-prod td { font-weight: 700; background: rgba(0,0,0,.07); }
+  .dm-empty { font-size: 12px; color: var(--mute); padding: 10px 8px; display: none; }
+
+  .dm-meter { position: absolute; left: 500px; top: 392px; width: 360px; bottom: 0; }
+  .dm-meter .panel { height: 100%; padding: 18px 20px; }
+  .dm-score { font-family: var(--head); font-weight: 900; font-size: 46px; line-height: 1; letter-spacing: -.02em; }
+  .dm-track { position: relative; height: 16px; border: 1.5px solid var(--paper); margin-top: 12px; }
+  .dm-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--paper); }
+  .dm-th { position: absolute; left: 50%; top: -6px; bottom: -6px; border-left: 2px dashed #ff5a36; }
+  .dm-scale { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; margin-top: 4px; color: #aaa; }
+  .dm-verdict { float: right; font-family: var(--head); font-weight: 900; font-size: 13px; letter-spacing: .1em;
+                padding: 4px 10px; border: 1.5px solid var(--paper); opacity: 0; transition: opacity .3s; margin-top: 8px; }
+  .dm-verdict.show { opacity: 1; }
+  .dm-verdict.pos { background: var(--paper); color: var(--ink); }
+  .dm-note { font-size: 11px; color: #bbb; margin-top: 6px; min-height: 15px; }
+
+  .dm-bins { position: absolute; left: 884px; right: 0; top: 0; bottom: 0; display: grid; grid-template-rows: 1fr 1fr; gap: 12px; }
+  .dm-bin { padding: 14px 16px; position: relative; overflow: hidden; }
+  .dm-bin.pos { background: var(--ink); color: var(--paper); }
+  .dm-bin.neg { background: var(--panel); }
+  .dm-bin .hd { display: flex; justify-content: space-between; align-items: baseline; }
+  .dm-bin .hd .md { font-size: 30px; }
+  .dm-bin .cnt { font-family: var(--head); font-weight: 900; font-size: 30px; }
+  .dm-list { margin-top: 10px; }
+  .dm-card { font-family: var(--mono); font-size: 11.5px; padding: 5px 8px; margin-bottom: 5px;
+             border: 1px solid currentColor; display: flex; justify-content: space-between; animation: dmIn .4s ease; }
+  .dm-card .x { font-family: var(--body); font-size: 10px; }
+  @keyframes dmIn { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+  .demo-fly { position: absolute; z-index: 20; background: var(--paper); border: 2px solid var(--ink);
+              font-family: var(--mono); font-size: 13px; padding: 8px 12px; box-shadow: 0 6px 18px rgba(0,0,0,.25);
+              transition: transform .8s cubic-bezier(.6,.05,.3,1), opacity .8s; pointer-events: none; }
+  /* ===== 공통 2단 레이아웃: 왼쪽 = 설명 텍스트, 오른쪽 = 개념(수식·표·코드) ===== */
+  .L { position: absolute; left: 44px; top: 92px; bottom: 48px; width: 420px; display: flex; flex-direction: column; }
+  .R { position: absolute; left: 510px; right: 44px; top: 92px; bottom: 48px; display: flex; flex-direction: column; gap: 14px; }
+  .L .lg { font-size: 70px; }
+  .L .ko-title { font-size: 21px; margin-top: 10px; }
+  .pts { list-style: none; padding: 0; margin: 26px 0 0; }
+  .pts li { font-size: 17px; line-height: 1.5; padding: 12px 0 12px 34px; border-top: 1px solid rgba(0,0,0,.2); position: relative; }
+  .pts li:last-child { border-bottom: 1px solid rgba(0,0,0,.2); }
+  .pts li .n { position: absolute; left: 0; top: 12px; font-family: var(--head); font-weight: 900; font-size: 17px; }
+  .dark .pts li { border-color: rgba(255,255,255,.25); }
+  .L .note { margin-top: auto; font-size: 13px; color: var(--mute); line-height: 1.55; }
+  .dark .L .note { color: #a5a5a5; }
+  .ctr { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .grow { flex: 1; }
+  .R .panel { padding: 20px 24px; }
+  .big-eq { font-size: 38px; }
+</style>
+</head>
+<body>
+
+<!-- ============================== 01 COVER ============================== -->
+<section class="slide dark">
+  <div class="meta">
+    <div>ITP20002 Discrete Mathematics<small>Homework 4</small></div>
+    <div class="c">SUNGYUL LIM<small>Naive Bayes · C11</small></div>
+    <div class="r">Handong Global Univ.<small>2026 · Fall</small></div>
+  </div>
+  <div class="abs" style="left:44px; top:78px; right:44px; bottom:44px; background:#1c1c1c;">
+    <!-- 장식: 실제 학습 데이터의 단어별 P(w|c) -->
+    <div class="abs" style="right:36px; top:34px; width:430px; font-family:var(--mono); font-size:13px; color:#bdbdbd; line-height:2;">
+      <div style="display:flex; justify-content:space-between; border-bottom:1px solid #444; color:#fff; font-weight:600;"><span>word</span><span>P(w|+)</span><span>P(w|−)</span></div>
+      <div style="display:flex; justify-content:space-between;"><span>thanks</span><span>0.2459</span><span>0.0342</span></div>
+      <div style="display:flex; justify-content:space-between;"><span>thank</span><span>0.1694</span><span>0.0094</span></div>
+      <div style="display:flex; justify-content:space-between;"><span>great</span><span>0.0941</span><span>0.0079</span></div>
+      <div style="display:flex; justify-content:space-between;"><span>not</span><span>0.0354</span><span>0.1352</span></div>
+      <div style="display:flex; justify-content:space-between;"><span>no</span><span>0.0291</span><span>0.1280</span></div>
+      <div style="display:flex; justify-content:space-between;"><span>have</span><span>0.0639</span><span>0.1247</span></div>
+    </div>
+    <div class="abs" style="left:28px; top:70px; width:430px;">
+      <p style="color:#cfcfcf; font-size:16px;">베이즈 정리로 항공사 트윗을 positive / negative로 분류하는 프로그램.<br>9,009개 학습 트윗의 문서 빈도로 단어별 확률을 추정한다.</p>
+    </div>
+    <div class="abs" style="left:28px; top:24px;"><span class="tag">HW4</span></div>
+    <h1 class="xl abs" style="left:24px; bottom:22px; color:#fff;">Naive<br>Bayes<br>Sentiment</h1>
+  </div>
+  <div class="foot"><span>Airline Tweet Sentiment Classification</span><span>01</span></div>
+</section>
+
+<!-- ============================== 02 CONTENTS ============================== -->
+<section class="slide">
+  <div class="meta">
+    <div>Personal Presentation<small>HW4</small></div>
+    <div class="c">SUNGYUL LIM<small>Contents</small></div>
+    <div class="r">Discrete Math<small>ITP20002</small></div>
+  </div>
+  <h2 class="lg" style="margin-top:34px;">Con-<br>tents</h2>
+  <p class="abs" style="left:44px; bottom:64px; width:420px;">
+    발표는 두 부분으로 구성된다. <b>Part 01</b>에서는 과제에 쓰이는 확률 개념을 처음부터 정리하고,
+    <b>Part 02</b>에서는 그 개념을 C11 코드로 어떻게 구현했는지와 실행 결과를 설명한다.
+  </p>
+  <div class="abs grid" style="left:560px; right:44px; top:96px; bottom:52px; grid-template-columns:1fr 1fr; gap:16px;">
+    <div class="panel">
+      <div class="kicker">Part 01 — Concepts</div>
+      <div class="rule"></div>
+      <table style="font-size:13.5px;">
+        <tr><td class="num" style="width:36px;">01</td><td>문제 정의 · 데이터</td></tr>
+        <tr><td class="num">02</td><td>조건부확률</td></tr>
+        <tr><td class="num">03</td><td>베이즈 정리</td></tr>
+        <tr><td class="num">04</td><td>문서 빈도 (DF)</td></tr>
+        <tr><td class="num">05</td><td>특징 선택 (Top-20)</td></tr>
+        <tr><td class="num">06</td><td>Naive 독립 가정</td></tr>
+        <tr><td class="num">07</td><td>예외 처리 · 판정 규칙</td></tr>
+        <tr><td class="num">08</td><td>손 계산 예제</td></tr>
+      </table>
+    </div>
+    <div class="panel ink">
+      <div class="kicker">Part 02 — Implementation</div>
+      <div class="rule"></div>
+      <table style="font-size:13.5px; color:var(--paper);">
+        <tr><td class="num" style="width:36px; border-color:#444;">09</td><td style="border-color:#444;">프로그램 구조</td></tr>
+        <tr><td class="num" style="border-color:#444;">10</td><td style="border-color:#444;">TODO 1 · 문서 빈도</td></tr>
+        <tr><td class="num" style="border-color:#444;">11</td><td style="border-color:#444;">TODO 2 · 특징 선택</td></tr>
+        <tr><td class="num" style="border-color:#444;">12</td><td style="border-color:#444;">TODO 3 · 베이즈 점수</td></tr>
+        <tr><td class="num" style="border-color:#444;">13</td><td style="border-color:#444;">분류 모션 데모</td></tr>
+        <tr><td class="num" style="border-color:#444;">14</td><td style="border-color:#444;">핵심 기법 · 복잡도</td></tr>
+        <tr><td class="num" style="border-color:#444;">15</td><td style="border-color:#444;">검증 · 결과</td></tr>
+        <tr><td class="num" style="border-color:#444;">16</td><td style="border-color:#444;">실행 방법</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="foot"><span>Contents</span><span>02</span></div>
+</section>
+
+<!-- ============================== 03 PART 01 DIVIDER ============================== -->
+<section class="slide dark">
+  <div class="meta">
+    <div>Part 01<small>Concepts</small></div>
+    <div class="c">SUNGYUL LIM<small>HW4</small></div>
+    <div class="r">Discrete Math<small>ITP20002</small></div>
+  </div>
+  <div class="abs" style="right:44px; top:96px; width:520px; height:300px; background:#1f1f1f; padding:28px;">
+    <div class="eq math" style="color:#fff; font-size:34px;">
+      P(+ | E) =
+      <span class="frac"><span>P(E | +) P(+)</span><span>P(E)</span></span>
+    </div>
+    <p class="small mute" style="margin-top:28px;">단어를 보기 전의 믿음(사전확률)을, 관찰한 단어(증거)로 고쳐 쓰는 규칙.</p>
+  </div>
+  <div class="kicker abs" style="left:44px; top:96px;">Part 01</div>
+  <h2 class="xl abs" style="left:40px; bottom:52px;">Con-<br>cepts</h2>
+  <p class="abs" style="left:44px; top:130px; width:460px; color:#cfcfcf; font-size:16px;">
+    조건부확률 → 베이즈 정리 → 문서 빈도 → 특징 선택 → Naive 가정 → 예외 처리 순으로,
+    과제 규칙 5단계가 어떤 확률 개념에서 나왔는지 정리한다.
+  </p>
+  <div class="foot"><span>Concepts</span><span>03</span></div>
+</section>
+
+<!-- ============================== 04 PROBLEM ============================== -->
+<section class="slide">
+  <div class="meta"><div>01 — Problem<small>문제 정의</small></div><div class="c">SUNGYUL LIM<small>Concepts</small></div><div class="r">Discrete Math<small>ITP20002</small></div></div>
+  <div class="L">
+    <h2 class="lg">Problem</h2>
+    <p class="ko-title">트윗 → positive / negative</p>
+    <ul class="pts">
+      <li><span class="n">1</span><b>분류</b>: 입력을 클래스 하나에 배정</li>
+      <li><span class="n">2</span><b>지도학습</b>: 정답 라벨로 규칙을 학습</li>
+      <li><span class="n">3</span>입력은 이미 <b>단어 토큰</b>으로 전처리됨</li>
+    </ul>
+  </div>
+  <div class="R">
+    <div class="panel grow">
+      <div class="kicker">Training data · data/train.tsv</div>
+      <div class="num-big" style="margin-top:18px; font-size:80px;">9,009</div>
+      <div style="margin-top:22px; display:flex; height:26px;">
+        <div style="width:80.5%; background:var(--ink);"></div>
+        <div style="width:19.5%; background:#fff; border:1.5px solid var(--ink);"></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; margin-top:10px; font-size:15px;">
+        <span><b>negative 7,256</b> · 80.5%</span><span><b>positive 1,753</b> · 19.5%</span>
+      </div>
+    </div>
+    <div class="panel mid">
+      <div class="kicker">TSV format</div>
+      <table style="margin-top:8px; font-size:14px;">
+        <tr><td style="width:120px;"><b>Train</b></td><td><code>ID ⇥ label ⇥ tokens</code></td></tr>
+        <tr><td><b>Test</b></td><td><code>ID ⇥ tokens</code></td></tr>
+        <tr><td><b>Output</b></td><td><code>ID ⇥ label ⇥ score</code></td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="foot"><span>Problem Definition</span><span>04</span></div>
+</section>
+
+<!-- ============================== 05 CONDITIONAL PROBABILITY ============================== -->
+<section class="slide">
+  <div class="meta"><div>02 — Conditional Probability<small>조건부확률</small></div><div class="c">SUNGYUL LIM<small>Concepts</small></div><div class="r">Discrete Math<small>ITP20002</small></div></div>
+  <div class="L">
+    <h2 class="lg">Condi-<br>tional</h2>
+    <p class="ko-title">방향이 바뀌면 다른 값</p>
+    <ul class="pts">
+      <li><span class="n">1</span>B가 주어졌을 때 A의 확률</li>
+      <li><span class="n">2</span>셀 수 있는 값: <b>P(단어 | 클래스)</b></li>
+      <li><span class="n">3</span>알고 싶은 값: <b>P(클래스 | 단어)</b></li>
+    </ul>
+    <p class="note">→ 둘을 연결하는 도구가 베이즈 정리</p>
+  </div>
+  <div class="R">
+    <div class="panel ink grow ctr">
+      <div class="eq big-eq math">P(A | B) = <span class="frac"><span>P(A ∩ B)</span><span>P(B)</span></span></div>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr; gap:14px;">
+      <div class="panel">
+        <div class="math" style="font-size:22px;">P(great | +)</div>
+        <div class="num-big" style="font-size:46px; margin:10px 0 4px;">0.0941</div>
+        <div class="small">165 / 1,753 · 셀 수 있음</div>
+      </div>
+      <div class="panel mid">
+        <div class="math" style="font-size:22px;">P(+ | great)</div>
+        <div class="num-big" style="font-size:46px; margin:10px 0 4px;">?</div>
+        <div class="small">구해야 하는 값</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Conditional Probability</span><span>05</span></div>
+</section>
+
+<!-- ============================== 06 BAYES THEOREM ============================== -->
+<section class="slide">
+  <div class="meta"><div>03 — Bayes' Theorem<small>베이즈 정리</small></div><div class="c">SUNGYUL LIM<small>Concepts</small></div><div class="r">Discrete Math<small>ITP20002</small></div></div>
+  <div class="L">
+    <h2 class="lg">Bayes'<br>Theorem</h2>
+    <p class="ko-title">사전확률 → 사후확률</p>
+    <ul class="pts">
+      <li><span class="n">1</span><b>Prior</b> P(c): 두 클래스 모두 0.5</li>
+      <li><span class="n">2</span><b>Likelihood</b> P(E|c): DF로 추정</li>
+      <li><span class="n">3</span><b>Posterior</b> P(+|E): 출력 score</li>
+    </ul>
+    <p class="note">Prior가 같으면 약분되어 우도 비율만 남는다.</p>
+  </div>
+  <div class="R">
+    <div class="panel grow ctr">
+      <div class="kicker" style="align-self:flex-start;">Bayes' theorem</div>
+      <div class="eq math grow ctr" style="font-size:30px;">
+        <div>P(+ | E) = <span class="frac"><span>P(E | +) P(+)</span><span>P(E | +) P(+) + P(E | −) P(−)</span></span></div>
+      </div>
+    </div>
+    <div class="panel ink grow ctr">
+      <div class="kicker" style="align-self:flex-start;">With P(+) = P(−) = 0.5</div>
+      <div class="eq math grow ctr" style="font-size:34px;">
+        <div>score = <span class="frac"><span>L<sub>+</sub></span><span>L<sub>+</sub> + L<sub>−</sub></span></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Bayes' Theorem</span><span>06</span></div>
+</section>
+
+<!-- ============================== 07 DOCUMENT FREQUENCY ============================== -->
+<section class="slide">
+  <div class="meta"><div>04 — Document Frequency<small>문서 빈도</small></div><div class="c">SUNGYUL LIM<small>Concepts</small></div><div class="r">Discrete Math<small>ITP20002</small></div></div>
+  <div class="L">
+    <h2 class="lg" style="font-size:56px;">Document<br>Frequency</h2>
+    <p class="ko-title">단어가 들어 있는 게시물 수</p>
+    <ul class="pts">
+      <li><span class="n">1</span>횟수가 아니라 <b>포함 여부</b>를 센다</li>
+      <li><span class="n">2</span>한 게시물에 여러 번 → <b>1회</b></li>
+      <li><span class="n">3</span>DF ÷ 게시물 수 = <b>P(w | c)</b></li>
+    </ul>
+    <p class="note">그래서 확률이 항상 0 ~ 1 사이에 있다.</p>
+  </div>
+  <div class="R">
+    <div class="panel ink ctr" style="height:170px;">
+      <div class="eq big-eq math">P(w | c) = <span class="frac"><span>DF<sub>c</sub>(w)</span><span>N<sub>c</sub></span></span></div>
+    </div>
+    <div class="panel grow">
+      <div class="kicker">Example · great in positive posts</div>
+      <table style="margin-top:10px; font-size:14px;">
+        <tr><th>Post</th><th class="num">횟수</th><th class="num">DF</th></tr>
+        <tr><td><code>great great flight airline</code></td><td class="num">2</td><td class="num">+1</td></tr>
+        <tr><td><code>great thanks airline</code></td><td class="num">1</td><td class="num">+1</td></tr>
+        <tr><td><code>flight smooth airline</code></td><td class="num">0</td><td class="num">0</td></tr>
+        <tr class="hl"><td>DF₊(great)</td><td class="num"></td><td class="num">2</td></tr>
+      </table>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr; gap:14px;">
+      <div class="box"><span class="kicker">thanks · +</span><div class="math" style="font-size:20px; margin-top:4px;">431 / 1753 = <b class="n">0.2459</b></div></div>
+      <div class="box"><span class="kicker">thanks · −</span><div class="math" style="font-size:20px; margin-top:4px;">248 / 7256 = <b class="n">0.0342</b></div></div>
+    </div>
+  </div>
+  <div class="foot"><span>Document Frequency</span><span>07</span></div>
+</section>
+
+<!-- ============================== 08 FEATURE SELECTION ============================== -->
+<section class="slide">
+  <div class="meta"><div>05 — Feature Selection<small>특징 선택</small></div><div class="c">SUNGYUL LIM<small>Concepts</small></div><div class="r">Discrete Math<small>ITP20002</small></div></div>
+  <div class="L">
+    <h2 class="lg">Top-20<br>Features</h2>
+    <p class="ko-title">8,882개 → 23개 단어</p>
+    <ul class="pts">
+      <li><span class="n">1</span>클래스별 <b>DF 내림차순</b></li>
+      <li><span class="n">2</span>동률이면 <b>ASCII 오름차순</b></li>
+      <li><span class="n">3</span>상위 20개씩 → <b>합집합</b></li>
+      <li><span class="n">4</span>확률은 두 클래스의 <b>실제 DF</b> 사용</li>
+    </ul>
+  </div>
+  <div class="R">
+    <div class="grid grow" style="grid-template-columns:1fr 1fr; gap:14px;">
+      <div class="panel">
+        <div class="kicker">Positive top 20</div>
+        <div class="rule"></div>
+        <span class="chip">the</span><span class="chip">to</span><span class="chip">you</span><span class="chip">for</span><span class="chip on">thanks</span><span class="chip">i</span><span class="chip">a</span><span class="chip">and</span><span class="chip on">thank</span><span class="chip">flight</span><span class="chip">on</span><span class="chip">my</span><span class="chip">in</span><span class="chip">me</span><span class="chip">your</span><span class="chip">of</span><span class="chip">it</span><span class="chip">was</span><span class="chip on">great</span><span class="chip">is</span>
+      </div>
+      <div class="panel mid">
+        <div class="kicker">Negative top 20</div>
+        <div class="rule"></div>
+        <span class="chip">to</span><span class="chip">the</span><span class="chip">i</span><span class="chip">a</span><span class="chip">and</span><span class="chip">flight</span><span class="chip">on</span><span class="chip">for</span><span class="chip">you</span><span class="chip">my</span><span class="chip">is</span><span class="chip">in</span><span class="chip">of</span><span class="chip on">not</span><span class="chip">your</span><span class="chip">me</span><span class="chip on">no</span><span class="chip on">have</span><span class="chip">it</span><span class="chip">was</span>
+      </div>
+    </div>
+    <div class="panel ink" style="display:flex; align-items:center; gap:26px;">
+      <div class="num-big" style="font-size:56px;">23</div>
+      <div style="font-size:15px; line-height:1.6;">공통 기능어 17개 + <b>한쪽에만 있는 6개</b><br><span style="color:#bdbdbd;">thanks · thank · great / not · no · have</span></div>
+    </div>
+  </div>
+  <div class="foot"><span>Feature Selection</span><span>08</span></div>
+</section>
+
+<!-- ============================== 09 NAIVE ASSUMPTION ============================== -->
+<section class="slide">
+  <div class="meta"><div>06 — Naive Assumption<small>조건부 독립 가정</small></div><div class="c">SUNGYUL LIM<small>Concepts</small></div><div class="r">Discrete Math<small>ITP20002</small></div></div>
+  <div class="L">
+    <h2 class="lg">Naive</h2>
+    <p class="ko-title">단어끼리 독립이라고 가정</p>
+    <ul class="pts">
+      <li><span class="n">1</span>증거 E = 게시물 단어 ∩ V (중복 X)</li>
+      <li><span class="n">2</span>각 단어의 확률을 <b>그냥 곱한다</b></li>
+      <li><span class="n">3</span>단순하지만 계산이 쉽다 → “Naive”</li>
+    </ul>
+    <p class="note">예시 “thanks great”: 긍정 우도가 약 86배 크다.</p>
+  </div>
+  <div class="R">
+    <div class="panel ink ctr" style="height:150px;">
+      <div class="eq math" style="font-size:34px;">L<sub>c</sub> = P(E | c) ≈ <span style="font-size:44px;">∏</span><sub>w ∈ E</sub> P(w | c)</div>
+    </div>
+    <div class="panel grow">
+      <div class="kicker">Example · “thanks great”</div>
+      <table style="margin-top:10px; font-size:14.5px;">
+        <tr><th>w</th><th class="num">P(w | +)</th><th class="num">P(w | −)</th></tr>
+        <tr><td>thanks</td><td class="num">0.2459</td><td class="num">0.0342</td></tr>
+        <tr><td>great</td><td class="num">0.0941</td><td class="num">0.0079</td></tr>
+        <tr class="hl"><td>L<sub>c</sub></td><td class="num">0.023142</td><td class="num">0.000268</td></tr>
+      </table>
+    </div>
+    <div class="panel mid" style="display:flex; align-items:center; justify-content:space-between;">
+      <div class="math" style="font-size:22px;">score = <span class="frac"><span>0.023142</span><span>0.023142 + 0.000268</span></span></div>
+      <div class="num-big" style="font-size:48px;">0.9885</div>
+    </div>
+  </div>
+  <div class="foot"><span>Naive Independence</span><span>09</span></div>
+</section>
+
+<!-- ============================== 10 DECISION RULE ============================== -->
+<section class="slide">
+  <div class="meta"><div>07 — Decision Rule<small>예외 처리 · 판정</small></div><div class="c">SUNGYUL LIM<small>Concepts</small></div><div class="r">Discrete Math<small>ITP20002</small></div></div>
+  <div class="L">
+    <h2 class="lg">Decision<br>Rule</h2>
+    <p class="ko-title">0으로 나누기 방지 · 경계 명확화</p>
+    <ul class="pts">
+      <li><span class="n">1</span>증거가 없으면 → <b>0.5</b></li>
+      <li><span class="n">2</span>두 곱이 모두 0이면 → <b>0.5</b></li>
+      <li><span class="n">3</span><b>score &gt; 0.5</b>일 때만 positive</li>
+    </ul>
+    <p class="note">판정은 반올림 전 값으로 한다. 출력만 소수 6자리.</p>
+  </div>
+  <div class="R">
+    <div class="panel grow" style="display:flex; align-items:center; gap:28px;">
+      <div class="num-big" style="width:170px; font-size:60px;">0.5</div>
+      <div><div class="kicker">Case 1 · No evidence</div><p style="margin-top:6px;">빈 트윗, 또는 V에 없는 단어만 있음<br><code>still waiting neveragain</code></p></div>
+    </div>
+    <div class="panel mid grow" style="display:flex; align-items:center; gap:28px;">
+      <div class="num-big" style="width:170px; font-size:60px;">0 / 0</div>
+      <div><div class="kicker">Case 2 · Both products 0</div><p style="margin-top:6px;">P(great|−) = 0, P(delayed|+) = 0<br><code>great delayed</code></p></div>
+    </div>
+    <div class="panel ink grow" style="display:flex; align-items:center; gap:28px;">
+      <div class="num-big" style="width:170px; font-size:60px;">&gt; 0.5</div>
+      <div><div class="kicker">Label</div><p style="margin-top:6px;">초과 → positive<br>정확히 0.5 이하 → negative</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Edge Cases &amp; Decision</span><span>10</span></div>
+</section>
+
+<!-- ============================== 11 WORKED EXAMPLE ============================== -->
+<section class="slide">
+  <div class="meta"><div>08 — Worked Example<small>손 계산 예제</small></div><div class="c">SUNGYUL LIM<small>Concepts</small></div><div class="r">Discrete Math<small>ITP20002</small></div></div>
+  <div class="L">
+    <h2 class="lg">Worked<br>Example</h2>
+    <p class="ko-title">example/ 폴더로 손 계산</p>
+    <ul class="pts">
+      <li><span class="n">1</span>학습: positive 3개, negative 2개</li>
+      <li><span class="n">2</span>t03: (2/3) ÷ (2/3 + 1/2) = <b>0.571429</b></li>
+      <li><span class="n">3</span>t04: 중복 제거 → t03과 같음</li>
+      <li><span class="n">4</span>t07: 양쪽 100% → 0.5 → negative</li>
+    </ul>
+  </div>
+  <div class="R">
+    <div class="panel">
+      <div class="kicker">DF table</div>
+      <table style="margin-top:8px; font-size:13.5px;">
+        <tr><th></th><th class="num">airline</th><th class="num">awful</th><th class="num">delayed</th><th class="num">flight</th><th class="num">great</th><th class="num">smooth</th><th class="num">thanks</th></tr>
+        <tr><td><b>DF₊ / 3</b></td><td class="num">3</td><td class="num">0</td><td class="num">0</td><td class="num">2</td><td class="num">2</td><td class="num">1</td><td class="num">1</td></tr>
+        <tr><td><b>DF₋ / 2</b></td><td class="num">2</td><td class="num">1</td><td class="num">2</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+      </table>
+    </div>
+    <div class="grow">
+      <table style="font-size:14px;">
+        <tr><th>ID</th><th>Tokens</th><th>L₊ : L₋</th><th class="num">Score</th><th>Label</th></tr>
+        <tr><td>t01</td><td><code>great</code></td><td>2/3 : 0</td><td class="num">1.000000</td><td>positive</td></tr>
+        <tr><td>t02</td><td><code>delayed</code></td><td>0 : 1</td><td class="num">0.000000</td><td>negative</td></tr>
+        <tr class="hl"><td>t03</td><td><code>flight</code></td><td>2/3 : 1/2</td><td class="num">0.571429</td><td>positive</td></tr>
+        <tr><td>t04</td><td><code>flight flight</code></td><td>2/3 : 1/2</td><td class="num">0.571429</td><td>positive</td></tr>
+        <tr><td>t05</td><td><code>great delayed</code></td><td>0 : 0</td><td class="num">0.500000</td><td>negative</td></tr>
+        <tr><td>t06</td><td><code>mystery</code></td><td>증거 없음</td><td class="num">0.500000</td><td>negative</td></tr>
+        <tr><td>t07</td><td><code>airline</code></td><td>1 : 1</td><td class="num">0.500000</td><td>negative</td></tr>
+        <tr><td>t08</td><td><i class="mute">(empty)</i></td><td>증거 없음</td><td class="num">0.500000</td><td>negative</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="foot"><span>Worked Example</span><span>11</span></div>
+</section>
+
+<!-- ============================== 12 PART 02 DIVIDER ============================== -->
+<section class="slide dark">
+  <div class="meta">
+    <div>Part 02<small>Implementation</small></div>
+    <div class="c">SUNGYUL LIM<small>HW4</small></div>
+    <div class="r">Language<small>C11</small></div>
+  </div>
+  <div class="abs" style="right:44px; top:96px; width:520px; height:300px;">
+<pre style="height:100%; background:#1c1c1c; font-size:13px;"><span class="c">$ cc -std=c11 -O2 starter/filter.c \
+     -o filter_c -lm</span>
+<span class="c">$ ./filter_c example/train.tsv \
+             example/test.tsv</span>
+t01	positive	1.000000
+t02	negative	0.000000
+t03	positive	0.571429
+t04	positive	0.571429
+t05	negative	0.500000
+...</pre>
+  </div>
+  <div class="kicker abs" style="left:44px; top:96px;">Part 02</div>
+  <h2 class="xl abs" style="left:40px; bottom:52px;">Imple-<br>menta-<br>tion</h2>
+  <p class="abs" style="left:44px; top:130px; width:460px; color:#cfcfcf; font-size:16px;">
+    starter의 파일 입출력은 그대로 두고, TODO 3개(문서 빈도, 특징 선택, 베이즈 점수)와
+    이를 위한 해시 테이블·중복 제거 보조 함수를 구현했다.
+  </p>
+  <div class="foot"><span>Implementation</span><span>12</span></div>
+</section>
+
+<!-- ============================== 13 ARCHITECTURE ============================== -->
+<section class="slide">
+  <div class="meta"><div>09 — Architecture<small>프로그램 구조</small></div><div class="c">SUNGYUL LIM<small>Implementation</small></div><div class="r">filter.c<small>C11</small></div></div>
+  <div class="L">
+    <h2 class="lg">Archi-<br>tecture</h2>
+    <p class="ko-title">학습 → 선택 → 예측</p>
+    <ul class="pts">
+      <li><span class="n">1</span>학습 줄마다 <code>count_document_presence</code></li>
+      <li><span class="n">2</span>학습 후 한 번 <code>select_top_words</code></li>
+      <li><span class="n">3</span>테스트 줄마다 <code>predict_message</code></li>
+      <li><span class="n">4</span>끝나면 <code>free_model</code>로 해제</li>
+    </ul>
+    <p class="note">파일 입출력은 starter 코드를 그대로 사용했다.</p>
+  </div>
+  <div class="R">
+<pre class="grow" style="font-size:13px;"><span class="k">typedef struct</span> {
+    <span class="k">char</span>  *word;                       <span class="c">/* 단어 사본 */</span>
+    <span class="k">size_t</span> document_count[CLASS_COUNT]; <span class="c">/* DF_c(w) */</span>
+    <span class="k">bool</span>   selected;                   <span class="c">/* w ∈ V ? */</span>
+} WordStats;
+
+<span class="k">typedef struct</span> {
+    <span class="k">size_t</span>     documents[CLASS_COUNT];   <span class="c">/* N_c */</span>
+    WordStats *words;                    <span class="c">/* 전체 어휘 */</span>
+    <span class="k">size_t</span>     word_count, word_capacity;
+<span class="h">    <span class="k">size_t</span>    *slots;          <span class="c">/* [추가] 해시 테이블 */</span>
+    <span class="k">size_t</span>     slot_capacity;</span>
+} Model;</pre>
+    <div class="panel" style="display:flex; justify-content:space-between; align-items:center; font-family:var(--mono); font-size:13px;">
+      <span>train.tsv</span><span class="arrow">→</span><span><b>TODO 1</b> DF</span><span class="arrow">→</span><span><b>TODO 2</b> V</span><span class="arrow">→</span><span><b>TODO 3</b> score</span><span class="arrow">→</span><span>stdout</span>
+    </div>
+  </div>
+  <div class="foot"><span>Program Architecture</span><span>13</span></div>
+</section>
+
+<!-- ============================== 14 TODO 1 ============================== -->
+<section class="slide">
+  <div class="meta"><div>10 — TODO 1<small>문서 빈도</small></div><div class="c">SUNGYUL LIM<small>Implementation</small></div><div class="r">count_document_presence<small>C11</small></div></div>
+  <div class="L">
+    <h2 class="lg">TODO 1</h2>
+    <p class="ko-title">문서 빈도 세기</p>
+    <ul class="pts">
+      <li><span class="n">1</span><code>strtok</code>으로 토큰 분리</li>
+      <li><span class="n">2</span>새 단어는 <b>복사해서</b> 어휘에 등록</li>
+      <li><span class="n">3</span>정렬 + 중복 제거</li>
+      <li><span class="n">4</span>남은 단어의 DF<sub>c</sub> += 1</li>
+    </ul>
+    <p class="note">입력 버퍼는 다음 줄에서 재사용되므로 단어를 malloc으로 복사한다.</p>
+  </div>
+  <div class="R">
+<pre class="grow" style="font-size:12.8px;"><span class="c">/* 1) 토큰 분리 → 어휘 인덱스 수집 */</span>
+<span class="k">for</span> (<span class="k">char</span> *token = strtok(tokens, TOKEN_DELIMITERS); token != NULL;
+     token = strtok(NULL, TOKEN_DELIMITERS)) {
+    <span class="k">size_t</span> index;
+    <span class="k">if</span> (!find_or_add_word(model, token, &amp;index)) { ... }
+    indices[count++] = index;
+}
+
+<span class="h"><span class="c">/* 2) 정렬 + 중복 제거 → 게시물당 한 번 */</span>
+qsort(indices, count, <span class="k">sizeof</span> *indices, compare_size_t);
+count = unique_sorted(indices, count);</span>
+
+<span class="c">/* 3) 클래스별 DF 증가 */</span>
+<span class="k">for</span> (<span class="k">size_t</span> i = 0; i &lt; count; ++i)
+    ++model-&gt;words[indices[i]].document_count[label];</pre>
+    <div class="panel" style="font-family:var(--mono); font-size:13.5px; display:grid; grid-template-columns:auto 1fr; gap:4px 18px;">
+      <span class="kicker" style="grid-column:1/3;">Trace · “great great flight”</span>
+      <span>indices</span><span>[0, 0, 1]</span>
+      <span>unique</span><span>[0, 1] → great DF+1, flight DF+1</span>
+    </div>
+  </div>
+  <div class="foot"><span>TODO 1 · Document Frequency</span><span>14</span></div>
+</section>
+
+<!-- ============================== 15 TODO 2 ============================== -->
+<section class="slide">
+  <div class="meta"><div>11 — TODO 2<small>특징 선택</small></div><div class="c">SUNGYUL LIM<small>Implementation</small></div><div class="r">select_top_words<small>C11</small></div></div>
+  <div class="L">
+    <h2 class="lg">TODO 2</h2>
+    <p class="ko-title">Top-20 합집합 선택</p>
+    <ul class="pts">
+      <li><span class="n">1</span>DF<sub>c</sub> &gt; 0인 단어만 후보</li>
+      <li><span class="n">2</span><code>qsort</code>: DF↓, 동률은 <code>strcmp</code>↑</li>
+      <li><span class="n">3</span>앞 20개에 <code>selected = true</code></li>
+    </ul>
+    <p class="note">같은 플래그에 표시하므로 자동으로 합집합이 된다. 비교 함수에 클래스를 넘길 수 없어 정적 변수를 쓴다.</p>
+  </div>
+  <div class="R">
+<pre class="grow" style="font-size:12.5px;"><span class="k">static const</span> Model *g_sort_model;  <span class="k">static</span> Label g_sort_label;
+
+<span class="k">static int</span> compare_rank(<span class="k">const void</span> *a, <span class="k">const void</span> *b)
+{
+    <span class="k">const</span> WordStats *x = &amp;g_sort_model-&gt;words[*(<span class="k">const size_t</span> *)a];
+    <span class="k">const</span> WordStats *y = &amp;g_sort_model-&gt;words[*(<span class="k">const size_t</span> *)b];
+    <span class="k">size_t</span> cx = x-&gt;document_count[g_sort_label];
+    <span class="k">size_t</span> cy = y-&gt;document_count[g_sort_label];
+<span class="h">    <span class="k">if</span> (cx != cy) <span class="k">return</span> cx &gt; cy ? -1 : 1;   <span class="c">/* DF 내림차순 */</span>
+    <span class="k">return</span> strcmp(x-&gt;word, y-&gt;word);         <span class="c">/* ASCII 오름차순 */</span></span>
+}
+
+<span class="c">/* select_top_words: 클래스마다 반복 */</span>
+<span class="k">for</span> (<span class="k">size_t</span> i = 0; i &lt; model-&gt;word_count; ++i)
+    <span class="k">if</span> (model-&gt;words[i].document_count[c] &gt; 0)
+        order[candidates++] = i;
+
+g_sort_model = model;  g_sort_label = (Label)c;
+qsort(order, candidates, <span class="k">sizeof</span> *order, compare_rank);
+
+<span class="h"><span class="k">for</span> (<span class="k">size_t</span> r = 0; r &lt; limit; ++r)        <span class="c">/* limit = min(20, 후보 수) */</span>
+    model-&gt;words[order[r]].selected = true;</span></pre>
+  </div>
+  <div class="foot"><span>TODO 2 · Feature Selection</span><span>15</span></div>
+</section>
+
+<!-- ============================== 16 TODO 3 ============================== -->
+<section class="slide">
+  <div class="meta"><div>12 — TODO 3<small>베이즈 점수</small></div><div class="c">SUNGYUL LIM<small>Implementation</small></div><div class="r">predict_message<small>C11</small></div></div>
+  <div class="L">
+    <h2 class="lg">TODO 3</h2>
+    <p class="ko-title">베이즈 점수 계산</p>
+    <ul class="pts">
+      <li><span class="n">1</span>V에 있는 토큰만 모으기</li>
+      <li><span class="n">2</span>중복 제거 → 증거 E</li>
+      <li><span class="n">3</span>클래스별 DF/N 곱하기</li>
+      <li><span class="n">4</span>예외 0.5 처리 → &gt; 0.5 판정</li>
+    </ul>
+    <div class="panel" style="margin-top:auto; font-family:var(--mono); font-size:13px; line-height:1.75;">
+      <div class="kicker" style="font-family:var(--head);">Trace · t03 “flight”</div>
+      L₊ = 2/3, L₋ = 1/2<br>score = <b>0.571429</b> → positive
+    </div>
+  </div>
+  <div class="R">
+<pre class="grow" style="font-size:12.8px;"><span class="c">/* 1) V에 속한 토큰만 수집 */</span>
+<span class="k">size_t</span> index = find_word(model, token);
+<span class="k">if</span> (index != SIZE_MAX &amp;&amp; model-&gt;words[index].selected)
+    indices[count++] = index;
+
+<span class="c">/* 2) 중복 제거 → 증거 집합 E */</span>
+qsort(indices, count, <span class="k">sizeof</span> *indices, compare_size_t);
+count = unique_sorted(indices, count);
+
+<span class="h"><span class="c">/* 3) L_c = Π DF_c(w) / N_c */</span>
+<span class="k">double</span> likelihood[CLASS_COUNT] = {1.0, 1.0};
+<span class="k">for</span> (<span class="k">size_t</span> i = 0; i &lt; count; ++i)
+    <span class="k">for</span> (<span class="k">int</span> c = 0; c &lt; CLASS_COUNT; ++c)
+        likelihood[c] *= (<span class="k">double</span>)w-&gt;document_count[c]
+                       / (<span class="k">double</span>)model-&gt;documents[c];</span>
+
+<span class="c">/* 4) 사후확률 (prior 0.5) + 예외 처리 */</span>
+<span class="k">double</span> pos = 0.5 * likelihood[POSITIVE];
+<span class="k">double</span> neg = 0.5 * likelihood[NEGATIVE];
+<span class="h">*score = (count == 0 || pos + neg == 0.0) ? 0.5 : pos / (pos + neg);
+*label = *score &gt; 0.5 ? POSITIVE : NEGATIVE;</span></pre>
+  </div>
+  <div class="foot"><span>TODO 3 · Bayes Scoring</span><span>16</span></div>
+</section>
+
+<!-- ============================== DEMO (MOTION) ============================== -->
+<section class="slide" id="demo-slide">
+  <div class="meta">
+    <div>13 — Live Demo<small>분류 모션</small></div>
+    <div class="c">SUNGYUL LIM<small>Implementation</small></div>
+    <div class="r">predict_message<small>Animated</small></div>
+  </div>
+  <div class="demo-stage demo-live"></div>
+  <div class="demo-stage demo-print"></div>
+  <div class="demo-hint">Space: 일시정지 · → : 다음 트윗</div>
+  <div class="foot"><span>Classification in Motion</span><span>17</span></div>
+</section>
+
+<!-- ============================== 18 TECHNIQUES ============================== -->
+<section class="slide">
+  <div class="meta"><div>14 — Techniques<small>핵심 기법 · 복잡도</small></div><div class="c">SUNGYUL LIM<small>Implementation</small></div><div class="r">filter.c<small>C11</small></div></div>
+  <div class="L">
+    <h2 class="lg">Tech-<br>niques</h2>
+    <p class="ko-title">빠르고 단순하게</p>
+    <ul class="pts">
+      <li><span class="n">1</span><b>해시 테이블</b>: 단어 조회 O(1)</li>
+      <li><span class="n">2</span><b>정렬 + 중복 제거</b>: 게시물당 1회</li>
+      <li><span class="n">3</span>9,009건 처리 <b>약 0.05초</b></li>
+    </ul>
+    <p class="note">해시 칸에는 인덱스+1을 저장해서 0을 빈 칸 표시로 쓴다.</p>
+  </div>
+  <div class="R">
+    <div class="panel ink" style="font-family:var(--mono); font-size:14px; line-height:2;">
+      <div class="kicker" style="font-family:var(--head);">Hash lookup · open addressing</div>
+      "flight" → FNV-1a → slot 1291<br>
+      slots[1291] = 2 → words[1] = "flight" ✓<br>
+      slots[k] = 0 → 없는 단어<br>
+      적재율 &gt; 50% → 2배로 재구성
+    </div>
+    <div class="panel" style="font-family:var(--mono); font-size:14px; line-height:2;">
+      <div class="kicker" style="font-family:var(--head);">Sort + unique</div>
+      [7, 7, 3] → sort → [3, 7, 7] → unique → [3, 7]
+    </div>
+    <table class="grow" style="font-size:14.5px;">
+      <tr><th>Stage</th><th>Time</th></tr>
+      <tr><td>학습 (TODO 1)</td><td>≈ O(T) &nbsp;<span class="mute small">T = 전체 토큰 수</span></td></tr>
+      <tr><td>특징 선택 (TODO 2)</td><td>O(V log V) &nbsp;<span class="mute small">V = 8,882</span></td></tr>
+      <tr><td>예측 (TODO 3)</td><td>게시물당 O(k log k)</td></tr>
+    </table>
+  </div>
+  <div class="foot"><span>Key Techniques</span><span>18</span></div>
+</section>
+
+<!-- ============================== 19 RESULTS ============================== -->
+<section class="slide dark">
+  <div class="meta"><div>15 — Results<small>검증 · 결과</small></div><div class="c">SUNGYUL LIM<small>Implementation</small></div><div class="r">filter.c<small>C11</small></div></div>
+  <div class="L">
+    <h2 class="lg">Results</h2>
+    <p class="ko-title">정확하게 동작, 한계도 있음</p>
+    <ul class="pts">
+      <li><span class="n">1</span>예제 출력 <b>완전 일치</b></li>
+      <li><span class="n">2</span>학습 데이터 정확도 <b>85.17%</b></li>
+      <li><span class="n">3</span>전부 negative 기준선 80.5%</li>
+      <li><span class="n">4</span>긍정 recall 48.8% → 단서 단어 6개뿐</li>
+    </ul>
+  </div>
+  <div class="R">
+    <div class="grid" style="grid-template-columns:1fr 1fr; gap:12px;">
+      <div class="panel" style="min-height:150px;"><div class="kicker">Example</div><div class="num-big" style="margin-top:22px; font-size:60px;">8 / 8</div></div>
+      <div class="panel light" style="min-height:150px;"><div class="kicker">Train accuracy</div><div class="num-big" style="margin-top:22px; font-size:60px;">85.17%</div></div>
+      <div class="panel" style="min-height:150px;"><div class="kicker">Python 참조 구현과 일치</div><div class="num-big" style="margin-top:22px; font-size:60px;">9,009</div></div>
+      <div class="panel" style="min-height:150px;"><div class="kicker">경고 · ASan 오류</div><div class="num-big" style="margin-top:22px; font-size:60px;">0</div></div>
+    </div>
+    <div class="grow">
+      <div class="kicker">Confusion matrix · train.tsv</div>
+      <table style="margin-top:8px; color:var(--paper); font-size:14.5px;">
+        <tr><th></th><th class="num">pred +</th><th class="num">pred −</th></tr>
+        <tr><td>true + (1,753)</td><td class="num">855</td><td class="num">898</td></tr>
+        <tr><td>true − (7,256)</td><td class="num">438</td><td class="num">6,818</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="foot"><span>Results</span><span>19</span></div>
+</section>
+
+<!-- ============================== 20 THANKS ============================== -->
+<section class="slide">
+  <div class="meta"><div>16 — How to Run<small>실행 방법</small></div><div class="c">SUNGYUL LIM<small>HW4</small></div><div class="r">Discrete Math<small>ITP20002</small></div></div>
+  <div class="L">
+    <h2 class="xl" style="font-size:96px;">Thanks</h2>
+    <ul class="pts" style="margin-top:34px;">
+      <li><span class="n">1</span>P(w|c) = DF/N, prior 0.5</li>
+      <li><span class="n">2</span>Top-20 합집합 23단어로 판정</li>
+      <li><span class="n">3</span>예외는 0.5, &gt; 0.5만 positive</li>
+    </ul>
+    <p class="note">Q &amp; A</p>
+  </div>
+  <div class="R">
+    <div class="kicker">Build &amp; run · 키트 최상위 폴더</div>
+<pre style="font-size:14.5px; line-height:1.9;"><span class="c"># 빌드</span>
+cc -std=c11 -O2 starter/filter.c -o filter_c -lm
+
+<span class="c"># 실행</span>
+./filter_c TRAIN.tsv TEST.tsv &gt; predictions.tsv
+
+<span class="c"># 예제 검증</span>
+./filter_c example/train.tsv example/test.tsv \
+    | diff - example/expected_predictions.tsv \
+    &amp;&amp; echo MATCH</pre>
+  </div>
+  <div class="foot"><span>Q &amp; A</span><span>20</span></div>
+</section>
+
+<script>
+/* ===== 분류 모션 데모: 실제 data/train.tsv 통계로 filter.c의 predict_message 과정을 재현 ===== */
+(function () {
+  // 학습 결과: N_c와 특징 어휘 V(23개)의 [DF+, DF-]
+  const N = { pos: 1753, neg: 7256 };
+  const DF = {"a":[370,2116],"and":[324,1980],"flight":[278,1975],"for":[488,1927],"great":[165,57],
+    "have":[112,905],"i":[424,2217],"in":[238,1304],"is":[162,1492],"it":[178,905],"me":[189,954],
+    "my":[252,1621],"no":[51,929],"not":[62,981],"of":[183,1124],"on":[265,1952],"thank":[297,68],
+    "thanks":[431,248],"the":[625,2503],"to":[591,3455],"was":[178,853],"you":[537,1656],"your":[187,966]};
+  // data/train.tsv에서 고른 실제 트윗 (truth = 실제 라벨)
+  const TWEETS = [
+    { id: "tw09555", truth: "positive", text: "thank you for help and quick response" },
+    { id: "tw00021", truth: "negative", text: "my flight cancelled flightled new flight hopefully will not" },
+    { id: "tw05257", truth: "positive", text: "i made it thanks for the help" },
+    { id: "tw07247", truth: "negative", text: "still waiting brokenpromises notnice neveragain tellyourstory" },
+    { id: "tw09690", truth: "positive", text: "my flight attendant angel was awesome kudos" },
+    { id: "tw00436", truth: "negative", text: "your customer service is atrocious" }
+  ];
+  const STEPS = ["토큰 분리 (strtok)", "어휘 V 필터링 · 중복 제거", "P(w|c) = DF / N 곱하기",
+                 "score = L₊ / (L₊ + L₋)", "판정 (score > 0.5) · 분류"];
+
+  // predict_message와 동일한 계산
+  function classify(t) {
+    const tokens = t.text.split(/\s+/).filter(Boolean);
+    const seen = new Set(), marks = [], ev = [];
+    tokens.forEach(w => {
+      if (!(w in DF)) marks.push("off");
+      else if (seen.has(w)) marks.push("dup");
+      else { seen.add(w); marks.push("on"); ev.push(w); }
+    });
+    let lp = 1, ln = 1; const rows = [];
+    ev.forEach(w => {
+      const pp = DF[w][0] / N.pos, pn = DF[w][1] / N.neg;
+      lp *= pp; ln *= pn; rows.push({ w, pp, pn, lp, ln });
+    });
+    let score, note;
+    if (ev.length === 0) { score = 0.5; note = "증거 단어 없음 → 0.5 (Case 1)"; }
+    else if (lp + ln === 0) { score = 0.5; note = "두 곱이 모두 0 → 0.5 (Case 2)"; }
+    else { score = lp / (lp + ln); note = "L₊ = " + fmt(lp) + ",  L₋ = " + fmt(ln); }
+    const label = score > 0.5 ? "positive" : "negative";
+    if (score === 0.5) note += " · 0.5는 초과가 아니므로 negative";
+    return { tokens, marks, rows, score, label, note };
+  }
+  const fmt = v => v >= 0.001 ? v.toFixed(6) : v.toExponential(3);
+
+  function skeleton() {
+    return `
+    <div class="dm-title"><h2 class="md">Classify</h2>
+      <div class="dm-sub">실제 학습 통계 (N₊ = 1,753, N₋ = 7,256, |V| = 23)로 트윗 하나를 분류하는 과정</div></div>
+    <div class="dm-input"><div class="panel">
+      <div class="kicker">Input tweet <span class="dm-truth tag">truth: <span class="tv"></span></span></div>
+      <div class="dm-id"></div>
+      <div class="dm-tokens"></div>
+      <div class="dm-legend"><i class="b"></i>V에 속함 → 증거 <i class="d"></i>V 밖 → 무시 <i></i>중복 → 1회만</div>
+    </div></div>
+    <div class="dm-steps">${STEPS.map((s, i) => `<div class="dm-step"><b>${i + 1}</b><span>${s}</span></div>`).join("")}</div>
+    <div class="dm-table"><div class="kicker">Evidence E · likelihood</div>
+      <table style="margin-top:8px;"><thead><tr><th>w ∈ E</th><th class="num">P(w|+)</th><th class="num">P(w|−)</th></tr></thead>
+      <tbody class="dm-rows"></tbody>
+      <tfoot><tr class="dm-prod"><td>곱 L<sub>c</sub></td><td class="num lp">1</td><td class="num ln">1</td></tr></tfoot></table>
+      <div class="dm-empty">증거 단어가 없습니다.</div></div>
+    <div class="dm-meter"><div class="panel ink">
+      <div class="kicker">Positive score <span class="dm-verdict"></span></div>
+      <div class="dm-score">0.000000</div>
+      <div class="dm-track"><div class="dm-fill"></div><div class="dm-th"></div></div>
+      <div class="dm-scale"><span>0</span><span>0.5</span><span>1</span></div>
+      <div class="dm-note"></div></div></div>
+    <div class="dm-bins">
+      <div class="dm-bin pos"><div class="hd"><h3 class="md">Positive</h3><span class="cnt">0</span></div><div class="dm-list"></div></div>
+      <div class="dm-bin neg"><div class="hd"><h3 class="md">Negative</h3><span class="cnt">0</span></div><div class="dm-list"></div></div>
+    </div>`;
+  }
+
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  let paused = false, skip = false;
+  async function wait(ms) {               // 일시정지·건너뛰기를 지원하는 대기
+    let t = 0;
+    while (t < ms || paused) { if (skip) return; await sleep(50); if (!paused) t += 50; }
+  }
+
+  function setStep(root, k) {
+    root.querySelectorAll(".dm-step").forEach((el, i) => {
+      el.classList.toggle("done", i < k); el.classList.toggle("active", i === k);
+    });
+  }
+  function resetTweet(root, t) {
+    root.querySelector(".dm-id").textContent = t.id;
+    root.querySelector(".tv").textContent = t.truth;
+    root.querySelector(".dm-tokens").innerHTML = "";
+    root.querySelector(".dm-rows").innerHTML = "";
+    root.querySelector(".lp").textContent = "1";
+    root.querySelector(".ln").textContent = "1";
+    root.querySelector(".dm-empty").style.display = "none";
+    root.querySelector(".dm-score").textContent = "0.000000";
+    root.querySelector(".dm-fill").style.transition = "none";
+    root.querySelector(".dm-fill").style.width = "0";
+    const v = root.querySelector(".dm-verdict"); v.className = "dm-verdict"; v.textContent = "";
+    root.querySelector(".dm-note").textContent = "";
+  }
+  function addCard(root, t, r) {
+    const bin = root.querySelector(r.label === "positive" ? ".dm-bin.pos" : ".dm-bin.neg");
+    const ok = r.label === t.truth;
+    const c = document.createElement("div"); c.className = "dm-card";
+    c.innerHTML = `<span>${t.id}</span><span>${r.score.toFixed(6)} <span class="x">${ok ? "✓" : "✗ 실제 " + t.truth}</span></span>`;
+    bin.querySelector(".dm-list").appendChild(c);
+    bin.querySelector(".cnt").textContent = bin.querySelectorAll(".dm-card").length;
+  }
+  function addRow(root, row) {
+    const tr = document.createElement("tr"); tr.className = "dm-row";
+    tr.innerHTML = `<td>${row.w}</td><td class="num">${row.pp.toFixed(4)}</td><td class="num">${row.pn.toFixed(4)}</td>`;
+    root.querySelector(".dm-rows").appendChild(tr);
+    return tr;
+  }
+  function showVerdict(root, r) {
+    const v = root.querySelector(".dm-verdict");
+    v.textContent = r.label.toUpperCase();
+    v.className = "dm-verdict show" + (r.label === "positive" ? " pos" : "");
+    root.querySelector(".dm-note").textContent = r.note;
+  }
+
+  // ---- 애니메이션 한 트윗 ----
+  async function animateTweet(root, slide, t) {
+    const r = classify(t);
+    resetTweet(root, t);
+    // 1) 토큰 분리
+    setStep(root, 0);
+    const box = root.querySelector(".dm-tokens");
+    const chips = r.tokens.map(w => { const s = document.createElement("span"); s.className = "dm-tok"; s.textContent = w; box.appendChild(s); return s; });
+    for (const c of chips) { await sleep(20); c.classList.add("show"); await wait(140); }
+    await wait(500);
+    // 2) 어휘 필터링 + 중복 제거
+    setStep(root, 1);
+    for (let i = 0; i < chips.length; i++) { chips[i].classList.add(r.marks[i]); await wait(170); }
+    await wait(600);
+    // 3) 확률 곱
+    setStep(root, 2);
+    if (r.rows.length === 0) root.querySelector(".dm-empty").style.display = "block";
+    for (const row of r.rows) {
+      const tr = addRow(root, row); await sleep(20); tr.classList.add("show");
+      root.querySelector(".lp").textContent = fmt(row.lp);
+      root.querySelector(".ln").textContent = fmt(row.ln);
+      await wait(550);
+    }
+    await wait(400);
+    // 4) 점수 계산: 숫자 카운트업 + 게이지
+    setStep(root, 3);
+    const fill = root.querySelector(".dm-fill"), sc = root.querySelector(".dm-score");
+    fill.style.transition = "width 1s cubic-bezier(.4,0,.2,1)";
+    await sleep(30); fill.style.width = (r.score * 100) + "%";
+    const t0 = performance.now();
+    await new Promise(done => { (function f(now) {
+      const p = Math.min(1, (now - t0) / 1000), e = 1 - Math.pow(1 - p, 3);
+      sc.textContent = (r.score * e).toFixed(6); p < 1 ? requestAnimationFrame(f) : done(); })(t0); });
+    sc.textContent = r.score.toFixed(6);
+    await wait(400);
+    // 5) 판정 + 카드가 해당 상자로 날아감
+    setStep(root, 4);
+    showVerdict(root, r);
+    await wait(500);
+    const sRect = slide.getBoundingClientRect();
+    const from = root.querySelector(".dm-input").getBoundingClientRect();
+    const to = root.querySelector(r.label === "positive" ? ".dm-bin.pos .dm-list" : ".dm-bin.neg .dm-list").getBoundingClientRect();
+    const fly = document.createElement("div"); fly.className = "demo-fly";
+    fly.textContent = t.id + " → " + r.label;
+    fly.style.left = (from.left - sRect.left + 22) + "px"; fly.style.top = (from.top - sRect.top + 60) + "px";
+    slide.appendChild(fly);
+    await sleep(30);
+    fly.style.transform = `translate(${to.left - from.left - 22}px, ${to.top - from.top - 60 + 40}px) scale(.8)`;
+    fly.style.opacity = "0.2";
+    await sleep(820);
+    fly.remove();
+    addCard(root, t, r);
+    setStep(root, 5);
+    await wait(1600);
+  }
+
+  // ---- PDF(인쇄)용 정지 화면: 한 트윗의 모든 단계 + 전체 분류 결과 ----
+  function renderStatic(root) {
+    root.innerHTML = skeleton();
+    const t = TWEETS[1], r = classify(t);
+    resetTweet(root, t);
+    const box = root.querySelector(".dm-tokens");
+    r.tokens.forEach((w, i) => { const s = document.createElement("span"); s.className = "dm-tok show " + r.marks[i]; s.textContent = w; box.appendChild(s); });
+    r.rows.forEach(row => addRow(root, row).classList.add("show"));
+    if (r.rows.length) { const last = r.rows[r.rows.length - 1];
+      root.querySelector(".lp").textContent = fmt(last.lp); root.querySelector(".ln").textContent = fmt(last.ln); }
+    root.querySelector(".dm-score").textContent = r.score.toFixed(6);
+    root.querySelector(".dm-fill").style.width = (r.score * 100) + "%";
+    showVerdict(root, r);
+    setStep(root, 5);
+    TWEETS.forEach(tw => addCard(root, tw, classify(tw)));
+  }
+
+  document.addEventListener("DOMContentLoaded", async () => {
+    const slide = document.getElementById("demo-slide");
+    renderStatic(slide.querySelector(".demo-print"));
+    const root = slide.querySelector(".demo-live");
+    root.innerHTML = skeleton();
+    document.addEventListener("keydown", e => {
+      if (e.code === "Space") { paused = !paused; e.preventDefault(); }
+      if (e.code === "ArrowRight") skip = true;
+    });
+    for (;;) {                                   // 6개 트윗을 반복 재생
+      root.innerHTML = skeleton();
+      for (const t of TWEETS) { skip = false; await animateTweet(root, slide, t); }
+      await wait(1500);
+    }
+  });
+})();
+</script>
+
+</body>
+</html>
