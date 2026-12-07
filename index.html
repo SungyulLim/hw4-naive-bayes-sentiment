@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -90,7 +90,7 @@
 <body>
 <div id="wrap"><div id="stage">
   <div class="meta">
-    <div>Concept<small>분류란?</small></div>
+    <div>Concept<small>What is classification?</small></div>
     <div class="c">NAIVE BAYES<small>HW4 · ITP20002</small></div>
     <div class="r">Airline Tweets<small>positive / negative</small></div>
   </div>
@@ -98,17 +98,17 @@
   <div class="L">
     <div class="kicker">Classification</div>
     <h1>Classify</h1>
-    <div class="sub">트윗을 긍정과 부정으로 나누기</div>
+    <div class="sub">Sorting tweets into positive and negative</div>
     <ul class="pts">
-      <li><span class="n">1</span>단어마다 긍정·부정 <b>단서</b>가 있다</li>
-      <li><span class="n">2</span>단서를 확률로 합쳐 <b>점수</b>를 낸다</li>
-      <li><span class="n">3</span>점수가 <b>0.5보다 크면</b> positive</li>
+      <li><span class="n">1</span>Each word is a positive or negative <b>clue</b></li>
+      <li><span class="n">2</span>Clues combine into a probability <b>score</b></li>
+      <li><span class="n">3</span>Score <b>above 0.5</b> → positive</li>
     </ul>
     <div class="legend">
-      <div><span class="sw" style="background:var(--ink);color:#fff;">thanks</span>긍정 쪽 단서 · P(w|+) &gt; P(w|−)</div>
-      <div><span class="sw" style="background:var(--lean-neg);border-color:var(--lean-neg);color:#fff;">not</span>부정 쪽 단서 · P(w|−) &gt; P(w|+)</div>
-      <div><span class="sw" style="border-color:transparent;color:#b0b0b0;">cancelled</span>특징 단어 23개 밖 → 무시</div>
-      <div><span class="sw" style="border-color:transparent;color:#b0b0b0;text-decoration:line-through;">flight</span>같은 단어 반복 → 한 번만</div>
+      <div><span class="sw" style="background:var(--ink);color:#fff;">thanks</span>Positive clue · P(w|+) &gt; P(w|−)</div>
+      <div><span class="sw" style="background:var(--lean-neg);border-color:var(--lean-neg);color:#fff;">not</span>Negative clue · P(w|−) &gt; P(w|+)</div>
+      <div><span class="sw" style="border-color:transparent;color:#b0b0b0;">cancelled</span>Not among the 23 features → ignored</div>
+      <div><span class="sw" style="border-color:transparent;color:#b0b0b0;text-decoration:line-through;">flight</span>Repeated word → counted once</div>
     </div>
   </div>
 
@@ -126,7 +126,7 @@
   <div class="bin pos" id="binPos"><div class="hd"><h2>Positive</h2><span class="cnt">0</span></div><div class="list"></div></div>
   <div class="bin neg" id="binNeg"><div class="hd"><h2>Negative</h2><span class="cnt">0</span></div><div class="list"></div></div>
 
-  <div class="hint">SPACE 일시정지</div>
+  <div class="hint">SPACE to pause</div>
   <div class="foot"><span>Naive Bayes Sentiment</span><span>Motion</span></div>
 </div></div>
 
